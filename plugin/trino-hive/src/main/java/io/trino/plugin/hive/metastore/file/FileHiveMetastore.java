@@ -1406,8 +1406,8 @@ public class FileHiveMetastore
         try {
             byte[] json = codec.toJsonBytes(value);
 
-            TrinoOutputFile output = fileSystem.newOutputFile(location);
             if (overwrite) {
+                TrinoOutputFile output = fileSystem.newOutputFile(location);
                 output.createOrOverwrite(json);
             }
             else {
@@ -1415,14 +1415,23 @@ public class FileHiveMetastore
                 if (fileSystem.newInputFile(location).exists()) {
                     throw new TrinoException(HIVE_METASTORE_ERROR, type + " file already exists");
                 }
+                var tmpLoc = location.appendSuffix(".tmp");
                 try {
+                    // Try createExclusive on temp file before creating actual schema file.
+                    // Otherwise, another instances of FileHiveMetastore can see empty file and will fail on read.
+                    fileSystem.newOutputFile(tmpLoc).createExclusive(json);
+                    fileSystem.deleteFile(tmpLoc);
+
+                    TrinoOutputFile output = fileSystem.newOutputFile(location);
                     output.createExclusive(json);
                 }
                 catch (UnsupportedOperationException _) {
                     // fall back to non-exclusive creation, relying on synchronization and above exists check
-                    try (OutputStream out = output.create()) {
+                    TrinoOutputFile fallbackOutput = fileSystem.newOutputFile(tmpLoc);
+                    try (OutputStream out = fallbackOutput.create()) {
                         out.write(json);
                     }
+                    fileSystem.renameFile(tmpLoc, location);
                 }
             }
         }

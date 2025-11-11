@@ -1380,7 +1380,7 @@ public class TestDeltaLakeFileOperations
                 .filter(span -> span.getName().startsWith("InputFile.") || span.getName().startsWith("OutputFile."))
                 .filter(span -> {
                     String path = requireNonNull(span.getAttributes().get(FILE_LOCATION), "FILE_LOCATION attribute is empty");
-                    return !path.endsWith(".trinoSchema") && !path.contains(".trinoPermissions");
+                    return !path.endsWith(".trinoSchema") && !path.contains(".trinoPermissions") && !path.endsWith(".tmp");
                 })
                 .map(span -> FileOperation.create(span.getAttributes().get(FILE_LOCATION), span.getName()))
                 .collect(toCollection(HashMultiset::create));

@@ -35,6 +35,7 @@ public final class FileOperationUtils
     {
         return spans.stream()
                 .filter(span -> span.getName().startsWith("InputFile.") || span.getName().startsWith("OutputFile."))
+                .filter(span -> !span.getAttributes().get(FILE_LOCATION).endsWith(".tmp"))
                 .map(span -> new FileOperation(fromFilePath(requireNonNull(span.getAttributes().get(FILE_LOCATION))), span.getName()))
                 .collect(toCollection(HashMultiset::create));
     }
