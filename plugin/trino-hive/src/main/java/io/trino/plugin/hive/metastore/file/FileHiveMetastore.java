@@ -1421,6 +1421,7 @@ public class FileHiveMetastore
                 catch (UnsupportedOperationException _) {
                     // fall back to non-exclusive creation, relying on synchronization and above exists check
                     try (OutputStream out = output.create()) {
+                        Thread.sleep(100);
                         out.write(json);
                     }
                 }
